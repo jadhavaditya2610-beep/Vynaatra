@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vyntra - Fashion Store</title>
+
+<style>
+body{font-family:Arial;background:#f5f5f5;margin:0}
+
+header{
+  background:#111;color:#fff;padding:15px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+
+header h1{color:#ff4d4d}
+
+.search-bar{
+  padding:8px;border-radius:20px;border:none;width:250px
+}
+
+.right-section{
+  display:flex;align-items:center;gap:15px
+}
+
+.cart-icon,.wishlist{
+  background:#ff4d4d;padding:8px 12px;border-radius:20px;cursor:pointer
+}
+
+.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;padding:20px}
+
+.product-card{
+  background:#fff;padding:15px;border-radius:10px;text-align:center;
+  box-shadow:0 2px 10px rgba(0,0,0,0.1);
+  transition:0.3s
+}
+
+.product-card:hover{
+  transform:scale(1.05);
+}
+
+.product-card img{
+  width:100%;
+  height:200px;
+  object-fit:cover;
+  border-radius:10px;
+}
+
+.btn{background:#ff4d4d;color:#fff;padding:10px;border:none;cursor:pointer;border-radius:5px;margin:5px}
+.btn:hover{background:#e60000}
+section{padding:20px}
+</style>
+</head>
+
+<body>
+<header>
+<h1>Vyntra</h1>
+
+<input type="text" class="search-bar" placeholder="Search products...">
+
+<div class="right-section">
+<div class="wishlist">❤️ (<span id="wishCount">0</span>)</div>
+<div class="cart-icon" onclick="scrollToCart()">🛒 (<span id="cartCount">0</span>)</div>
+</div>
+</header>
+
+<section>
+<h2>Products</h2>
+<div class="product-grid">
+
+<div class="product-card">
+<img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab" alt="Shirt">
+<h3>Shirt</h3>
+<p>₹799</p>
+<button class="btn" onclick="addToCart('Shirt',799)">Add</button>
+<button class="btn" onclick="addToWishlist('Shirt')">❤️ Wishlist</button>
+</div>
+
+<div class="product-card">
+<img src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c" alt="T-Shirt">
+<h3>T-Shirt</h3>
+<p>₹499</p>
+<button class="btn" onclick="addToCart('T-Shirt',499)">Add</button>
+<button class="btn" onclick="addToWishlist('T-Shirt')">❤️ Wishlist</button>
+</div>
+
+</div>
+</section>
+
+<section id="cartSection">
+<h2>Cart</h2>
+<ul id="cart"></ul>
+<h3 id="total">Total: ₹0</h3>
+<button class="btn" onclick="goToPayment()">Proceed to Payment</button>
+</section>
+
+<section id="paymentPage" style="display:none; text-align:center;">
+  <h2>Select Payment Method</h2>
+  <p id="paymentAmount"></p>
+
+  <button class="btn" onclick="payWithRazorpay()">💳 Pay Online</button>
+  <br><br>
+  <button class="btn" onclick="cashOnDelivery()">🚚 Cash on Delivery</button>
+  <br><br>
+  <button class="btn" onclick="goBack()">⬅ Back</button>
+</section>
+
+<section>
+<h2>Orders</h2>
+<ul id="orders"></ul>
+</section>
+
+<script>
+let cart=[];let total=0;let wishlist=[];
+
+function addToCart(name,price){
+cart.push({name,price});
+total+=price;
+renderCart();
+}
+
+function renderCart(){
+document.getElementById('cart').innerHTML=cart.map(i=>`<li>${i.name}-₹${i.price}</li>`).join('');
+document.getElementById('total').innerText="Total: ₹"+total;
+document.getElementById('cartCount').innerText=cart.length;
+document.getElementById('wishCount').innerText=wishlist.length;
+}
+
+function addToWishlist(name){
+wishlist.push(name);
+document.getElementById('wishCount').innerText=wishlist.length;
+}
+
+function scrollToCart(){
+document.getElementById('cartSection').scrollIntoView({behavior:'smooth'});
+}
+
+function saveOrder(id,method){
+let orders=JSON.parse(localStorage.getItem('orders'))||[];
+orders.push({id,amount:total,method:method,date:new Date().toLocaleString()});
+localStorage.setItem('orders',JSON.stringify(orders));
+renderOrders();
+}
+
+function renderOrders(){
+let orders=JSON.parse(localStorage.getItem('orders'))||[];
+document.getElementById('orders').innerHTML=orders.map(o=>`<li>${o.id} | ₹${o.amount} | ${o.method} | ${o.date}</li>`).join('');
+}
+
+function goToPayment(){
+if(cart.length===0){alert("Cart empty");return;}
+document.getElementById('cartSection').style.display='none';
+document.getElementById('paymentPage').style.display='block';
+document.getElementById('paymentAmount').innerText="Total Amount: ₹"+total;
+}
+
+function goBack(){
+document.getElementById('cartSection').style.display='block';
+document.getElementById('paymentPage').style.display='none';
+}
+
+function payWithRazorpay(){
+var options={
+key:"YOUR_RAZORPAY_KEY_ID",
+amount:total*100,
+currency:"INR",
+name:"Vyntra",
+handler:function(res){
+saveOrder(res.razorpay_payment_id,"Online Payment");
+alert("Payment Successful!");
+cart=[];total=0;renderCart();
+}
+};
+new Razorpay(options).open();
+}
+
+function cashOnDelivery(){
+let orderId="COD"+Date.now();
+saveOrder(orderId,"Cash on Delivery");
+alert("Order placed with Cash on Delivery!");
+cart=[];total=0;renderCart();
+}
+
+renderOrders();
+</script>
+
+<section>
+<h2>About Vyntra</h2>
+<p>
+Vyntra is a modern fashion store with stylish UI and smooth shopping experience. Now with images, animations and clean design, it looks more professional and attractive.
+</p>
+</section>
+
+</body>
+</html>
